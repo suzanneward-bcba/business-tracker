@@ -189,6 +189,7 @@ label.f input,label.f select,label.f textarea{font-size:15.5px;color:var(--ink);
 .rempty{color:var(--muted);font-size:14.5px;padding:10px 14px;border:1.5px dashed #d6d1c7;border-radius:10px}
 
 /* View switch, reminder strip, reminders view */
+.viewbar{display:flex;align-items:center;gap:10px;padding:0 20px 12px;flex-wrap:wrap}
 .viewseg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
 .viewseg button{border:0;background:transparent;padding:7px 14px;cursor:pointer;font-weight:500;font-size:15px}
 .viewseg button.on{background:var(--accent);color:#fff}
@@ -307,6 +308,29 @@ label.f input,label.f select,label.f textarea{font-size:15.5px;color:var(--ink);
 .imp-tools input[type=search],.imp-tools select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:14.5px}
 .imp-tools input[type=search]{flex:1;min-width:180px}
 
+.emp-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:10px 0 14px}
+@media (max-width:800px){.emp-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.emp-tiles div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow)}
+.emp-tiles b{display:block;font-size:22px;font-weight:650}
+.emp-tiles span{font-size:12.5px;color:var(--muted)}
+.emp-table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);font-size:14.5px}
+.emp-table th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line);background:#faf9f6}
+.emp-table td{padding:10px 12px;border-bottom:1px solid #f0ede7;vertical-align:top}
+.emp-table tr:last-child td{border-bottom:0}
+.emp-table tbody tr{cursor:pointer}
+.emp-table tbody tr:hover{background:#faf9f6}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.secret{display:flex;gap:6px;align-items:center}
+.secret .mono{flex:1}
+.paytbl{width:100%;border-collapse:collapse;font-size:14px}
+.paytbl th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}
+.paytbl td{padding:6px;border-bottom:1px solid #f0ede7}
+.paytbl tr.cur td{background:var(--ok-soft)}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.kpi div{background:#faf9f6;border-radius:10px;padding:8px 10px}
+.kpi b{display:block;font-size:17px}
+.kpi span{font-size:12px;color:var(--muted)}
+
 /* Login */
 .login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
 .login .box{background:#fff;border-radius:16px;padding:32px;max-width:420px;width:100%;box-shadow:var(--shadow);text-align:center}
@@ -329,17 +353,20 @@ footer.disc{padding:0 20px 24px;font-size:12.5px;color:var(--muted)}
 <div id="app" hidden>
   <header class="top">
     <h1>Business Setup & Operations Tracker</h1>
-    <span class="viewseg" role="tablist" aria-label="View">
-      <button data-view="board" class="on">Board</button><button data-view="reminders">Reminders<span class="badge" id="remBadge" hidden></span></button><button data-view="companies">Companies</button><button data-view="contacts">Contacts</button>
-    </span>
     <span id="saveState" class="save-state"></span>
     <button id="undoBtn" class="btn" disabled title="Undo (Ctrl/Cmd+Z)">↶ Undo</button>
-    <button id="removeExamples" class="btn ghost small" hidden title="Remove example tasks">Remove examples</button>
     <button id="reviewBtn" class="btn review-btn">☰ Weekly Review</button>
     <button id="newReminder" class="btn">+ Reminder</button>
     <button id="newTask" class="btn primary">+ New task</button>
     <button id="signout" class="btn ghost small" hidden>Sign out</button>
   </header>
+  <nav class="viewbar">
+    <span class="viewseg" role="tablist" aria-label="View">
+      <button data-view="board" class="on">Board</button><button data-view="reminders">Reminders<span class="badge" id="remBadge" hidden></span></button><button data-view="companies">Companies</button><button data-view="contacts">Contacts</button><button data-view="employees">Employees</button>
+    </span>
+    <span style="flex:1"></span>
+    <button id="removeExamples" class="btn ghost small" hidden title="Remove example tasks">Remove examples</button>
+  </nav>
   <div id="banner" class="banner" hidden></div>
 
   <div id="remStrip" class="rem-strip" hidden></div>
@@ -356,6 +383,7 @@ footer.disc{padding:0 20px 24px;font-size:12.5px;color:var(--muted)}
   <section id="remView" class="rem-view" hidden></section>
   <section id="entView" class="ent-view" hidden></section>
   <section id="ctView" class="ct-view" hidden></section>
+  <section id="empView" class="ct-view" hidden></section>
   <footer class="disc">Workflow checklists and example tasks are organizational aids only, not legal or tax instructions. Verify regulatory requirements and tax treatment with the appropriate professional.</footer>
 </div>
 
@@ -364,6 +392,7 @@ footer.disc{padding:0 20px 24px;font-size:12.5px;color:var(--muted)}
 <div id="flipCard" class="flip-card" hidden><div class="flip-inner"><div class="face front"></div><div class="face back"></div></div></div>
 <div id="scrim" class="scrim" hidden></div>
 <aside id="panel" class="panel" hidden aria-label="Task details"></aside>
+<aside id="empPanel" class="panel" hidden aria-label="Employee record"></aside>
 <div id="modal" class="modal" hidden></div>
 <div id="toast" class="toast" hidden></div>
 
@@ -542,13 +571,16 @@ function localStore() {
         save();
       }
     },
-    subscribe(onTasks, onSettings, onError, onReminders, onEntities, onContacts) {
+    subscribe(onTasks, onSettings, onError, onReminders, onEntities, onContacts, onEmployees) {
+      data.employees ||= {}; onEmployees?.(Object.values(data.employees));
       data.reminders ||= {}; data.entities ||= {};
       onSettings(data.settings); onTasks(Object.values(data.tasks)); onReminders?.(Object.values(data.reminders));
       onEntities?.(Object.values(data.entities));
       data.contacts ||= {}; onContacts?.(Object.values(data.contacts));
     },
     async saveContacts(list) { data.contacts ||= {}; list.forEach(c => data.contacts[c.id] = c); save(); },
+    async saveEmployees(list) { data.employees ||= {}; list.forEach(e => data.employees[e.id] = e); save(); },
+    async deleteEmployees(ids) { ids.forEach(id => delete data.employees?.[id]); save(); },
     async deleteContacts(ids) { ids.forEach(id => delete data.contacts?.[id]); save(); },
     async saveEntities(list) { data.entities ||= {}; list.forEach(e => data.entities[e.id] = e); save(); },
     async saveTasks(list) { list.forEach(t => data.tasks[t.id] = t); save(); },
@@ -584,6 +616,7 @@ async function firebaseStore() {
   const remCol = F.collection(wsRef, "reminders");
   const entCol = F.collection(wsRef, "entities");
   const ctCol = F.collection(wsRef, "contacts");
+  const empCol = F.collection(wsRef, "employees");
   const saveIn = async (col, list) => { const b = F.writeBatch(db); list.forEach(x => b.set(F.doc(col, x.id), clone(x))); await b.commit(); };
   const delIn = async (col, ids) => { const b = F.writeBatch(db); ids.forEach(id => b.delete(F.doc(col, id))); await b.commit(); };
   return {
@@ -600,7 +633,8 @@ async function firebaseStore() {
         await b.commit();
       }
     },
-    subscribe(onTasks, onSettings, onError, onReminders, onEntities, onContacts) {
+    subscribe(onTasks, onSettings, onError, onReminders, onEntities, onContacts, onEmployees) {
+      F.onSnapshot(empCol, qs => onEmployees(qs.docs.map(d => ({ ...d.data(), id: d.id }))), onError);
       F.onSnapshot(entCol, qs => onEntities(qs.docs.map(d => ({ ...d.data(), id: d.id }))), onError);
       F.onSnapshot(ctCol, qs => onContacts(qs.docs.map(d => ({ ...d.data(), id: d.id }))), onError);
       F.onSnapshot(wsRef, s => s.exists() && onSettings(s.data()), onError);
@@ -613,6 +647,8 @@ async function firebaseStore() {
     saveEntities: list => saveIn(entCol, list),
     saveContacts: list => saveIn(ctCol, list),
     deleteContacts: ids => delIn(ctCol, ids),
+    saveEmployees: list => saveIn(empCol, list),
+    deleteEmployees: ids => delIn(empCol, ids),
     deleteReminders: ids => delIn(remCol, ids),
     async saveSettings(s) { await F.setDoc(wsRef, clone(s), { merge: true }); },
   };
@@ -622,7 +658,7 @@ async function firebaseStore() {
    6. STATE & PERSISTENCE
    ================================================================ */
 let store;
-const state = { tasks: new Map(), reminders: new Map(), entities: new Map(), contacts: new Map(), userEmail: "", settings: DEFAULT_SETTINGS, filter: null, openId: null, view: "board" };
+const state = { tasks: new Map(), reminders: new Map(), entities: new Map(), contacts: new Map(), employees: new Map(), userEmail: "", settings: DEFAULT_SETTINGS, filter: null, openId: null, view: "board" };
 const undoStack = [];
 let pending = 0, saveError = false;
 
@@ -856,6 +892,7 @@ function renderAll() {
   if (state.view === "reminders") renderRemView();
   if (state.view === "companies" && $("#flipCard").hidden) renderEntView();
   if (state.view === "contacts") renderCtView();
+  if (state.view === "employees") renderEmpView();
   if (!$("#review").hidden) renderReview();
 }
 
@@ -1730,6 +1767,7 @@ function setView(v) {
   $("#remView").hidden = v !== "reminders";
   $("#entView").hidden = v !== "companies";
   $("#ctView").hidden = v !== "contacts";
+  $("#empView").hidden = v !== "employees";
   if (v !== "board") { state.filter = null; $("#filterbar").hidden = true; }
   renderAll();
   if (v === "companies") renderEntView();
@@ -2630,6 +2668,276 @@ function wireContacts() {
 }
 
 /* ================================================================
+   11g. EMPLOYEES — HR and payroll records for adaptABILITY staff.
+   Contract, tax, social insurance, bank, pay and change history.
+   Not connected to the Scheduler on purpose (less data exposure);
+   PTO, sick days and credentials stay in the Scheduler.
+   Employee data is never sent to the AI email assistant.
+   ================================================================ */
+const EMP_STATUS = ["Active", "Probation", "On leave", "Parental leave", "Notice given", "Left"];
+const EMP_TYPES = ["Regular full-time", "Regular part-time", "Minijob", "Midijob", "Werkstudent", "Intern / Praktikum"];
+const DEFAULT_PAYROLL = { fullTimeHours: 40, rates: { "Regular full-time": 21, "Regular part-time": 21, "Minijob": 31, "Midijob": 21, "Werkstudent": 10, "Intern / Praktikum": 0 } };
+const EMP_SECTIONS = [
+  { title: "Employment", fields: [
+    ["role", "Role / position"], ["startDate", "Start date", "date"],
+    ["employeeNo", "Employee number (Personalnummer)"], ["employmentType", "Employment type", "select", EMP_TYPES],
+    ["contractType", "Contract", "select", ["Permanent (unbefristet)", "Fixed-term (befristet)"]], ["contractEnd", "Contract end (if fixed-term)", "date"],
+    ["probationEnd", "Probation ends", "date"], ["noticePeriod", "Notice period"], ["costCenter", "Cost center / department"],
+    ["weeklyHours", "Contract hours / week", "number"], ["leaveDays", "Annual leave entitlement (days)", "number"] ] },
+  { title: "Personal", fields: [
+    ["legalName", "Full legal name"], ["dob", "Date of birth", "date"], ["address", "Home address", "area"],
+    ["phone", "Phone"], ["privateEmail", "Private email"],
+    ["emergencyName", "Emergency contact"], ["emergencyRelation", "Relationship"], ["emergencyPhone", "Emergency phone"] ] },
+  { title: "Tax and social insurance", fields: [
+    ["taxClass", "Tax class (Steuerklasse)", "select", ["I", "II", "III", "IV", "IV with factor", "V", "VI"]], ["childAllowances", "Child allowances (Kinderfreibeträge)"],
+    ["taxId", "Steuer-ID", "secret"], ["svNo", "Sozialversicherungsnummer", "secret"],
+    ["healthInsurer", "Health insurance (Krankenkasse)"], ["healthInsuranceType", "Insurance type", "select", ["Statutory (GKV)", "Private (PKV)"]] ] },
+  { title: "Bank", fields: [["bankName", "Bank"], ["iban", "IBAN", "secret"]] },
+];
+const EMP_LABEL = Object.fromEntries(EMP_SECTIONS.flatMap(s => s.fields.map(([k, l]) => [k, l])).concat([["name", "Name"], ["status", "Status"], ["overtimeHours", "Overtime balance (h)"], ["notes", "Notes"]]));
+const emp = { openId: null, reveal: new Set(), filter: "current" };
+const eur = n => (Math.round((+n || 0) * 100) / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+const payroll = () => ({ ...DEFAULT_PAYROLL, ...(state.settings.payroll || {}), rates: { ...DEFAULT_PAYROLL.rates, ...(state.settings.payroll?.rates || {}) } });
+
+/* ---------- derived pay figures ---------- */
+const weeklyHoursOf = e => +(e.weeklyHours || 0);
+function currentPay(e) { return [...(e.pay || [])].filter(p => p.effective && p.effective <= today()).sort((a, b) => b.effective.localeCompare(a.effective))[0] || null; }
+function monthlyGross(e) { const p = currentPay(e); if (!p) return 0; return p.kind === "hourly" ? +p.amount * weeklyHoursOf(e) * 52 / 12 : +p.amount; }
+const benefitsMonthly = e => (e.benefits || []).reduce((n, b) => n + (+b.monthly || 0), 0);
+const employerRate = e => (payroll().rates[e.employmentType] ?? 21);
+const employerCost = e => monthlyGross(e) * (1 + employerRate(e) / 100) + benefitsMonthly(e);
+const isCurrentEmp = e => (e.status || "Active") !== "Left";
+// People on parental leave stay in headcount but out of FTE and cost totals.
+const inCostTotals = e => isCurrentEmp(e) && e.status !== "Parental leave";
+const maskTail = v => { v = String(v || "").replace(/\s+/g, ""); return v ? "•••• " + v.slice(-4) : ""; };
+
+function newEmployee(f = {}) {
+  const now = new Date().toISOString();
+  return { id: uid(), name: "", status: "Active", entity: "operating", pay: [], benefits: [], overtimeHours: "", notes: "",
+    history: [{ at: now, by: state.userEmail || "", type: "created", text: "Record created" }], createdAt: now, updatedAt: now, ...f };
+}
+function saveEmp(e, label) {
+  e.updatedAt = new Date().toISOString();
+  state.employees.set(e.id, e);
+  pending++; setSaveState();
+  store.saveEmployees([clone(e)]).then(() => { pending--; setSaveState(); }).catch(err => { pending--; saveError = true; setSaveState(); toast("Could not save: " + err.message); });
+}
+function empLog(e, entry) { (e.history ||= []).push({ at: new Date().toISOString(), by: state.userEmail || "", ...entry }); }
+
+/* ---------- list view ---------- */
+function renderEmpView() {
+  const V = $("#empView"); if (!V || V.hidden) return;
+  const all = [...state.employees.values()];
+  const cur = all.filter(isCurrentEmp);
+  const list = (emp.filter === "current" ? cur : all).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  const pr = payroll();
+  const paid = cur.filter(inCostTotals);
+  const fte = paid.reduce((n, e) => n + weeklyHoursOf(e) / pr.fullTimeHours, 0);
+  const gross = paid.reduce((n, e) => n + monthlyGross(e), 0), cost = paid.reduce((n, e) => n + employerCost(e), 0);
+  V.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0">
+      <h2 style="flex:1;margin:0;font-size:20px">Employees · adaptABILITY</h2>
+      <button class="btn" data-empact="costs">Cost settings</button>
+      <button class="btn primary" data-empact="new">+ Add employee</button></div>
+    <div class="emp-tiles">
+      <div><b>${cur.length}</b><span>Headcount${cur.length > paid.length ? ` (${cur.length - paid.length} on parental leave)` : ""}</span></div>
+      <div><b>${(Math.round(fte * 10) / 10).toLocaleString("de-DE")}</b><span>FTE (${pr.fullTimeHours} h = 1.0)</span></div>
+      <div><b>${eur(gross)}</b><span>Monthly gross</span></div>
+      <div><b>${eur(cost)}</b><span>Monthly employer cost (est.)</span></div>
+      <div><b>${eur(cost * 12)}</b><span>Annual employer cost (est.)</span></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+      <select id="empFilter" style="padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff"><option value="current" ${emp.filter === "current" ? "selected" : ""}>Current staff</option><option value="all" ${emp.filter === "all" ? "selected" : ""}>Everyone, incl. leavers</option></select>
+      <span class="muted" style="font-size:13px">Employer cost = gross × (1 + employer contribution %) + benefits. An estimate; set your Steuerberater's rates under Cost settings.</span>
+    </div>
+    ${list.length ? `<table class="emp-table"><thead><tr><th>Name</th><th>Role</th><th class="num">h / week</th><th>Start</th><th class="num">Gross / month</th><th class="num">Employer cost / month</th><th>Status</th></tr></thead><tbody>
+      ${list.map(e => `<tr data-emp="${e.id}"><td><b>${esc(e.name || e.legalName || "—")}</b></td>
+          <td>${esc(e.role || "—")}</td><td class="num">${weeklyHoursOf(e) || "—"}</td><td>${e.startDate ? fmtY(e.startDate) : "—"}</td>
+          <td class="num">${currentPay(e) ? eur(monthlyGross(e)) : "—"}</td><td class="num">${currentPay(e) ? eur(employerCost(e)) : "—"}</td>
+          <td>${esc(e.status || "Active")}</td></tr>`).join("")}
+    </tbody></table>` : `<div class="rempty">No employee records yet. Click <b>+ Add employee</b> to start. Pay, contract, tax and insurance details live here; PTO, sick days and credentials stay in the Scheduler.</div>`}`;
+}
+
+/* ---------- record drawer ---------- */
+function openEmpPanel(id) { emp.openId = id; emp.reveal.clear(); $("#scrim").hidden = false; $("#empPanel").hidden = false; renderEmpPanel(); $("#empPanel .panel-body").scrollTop = 0; }
+function closeEmpPanel() { emp.openId = null; emp.reveal.clear(); $("#empPanel").hidden = true; if (!state.openId) $("#scrim").hidden = true; }
+
+function empFieldHTML(e, [k, label, type, opts]) {
+  const v = e[k] ?? "";
+  if (type === "secret") {
+    if (!emp.reveal.has(k)) return `<label class="f">${label}<div class="secret"><span class="mono" style="padding:8px 0">${v ? maskTail(v) : "—"}</span><button type="button" class="copy" data-empact="reveal" data-k="${k}">${v ? "Show / edit" : "Add"}</button></div></label>`;
+    return `<label class="f">${label}<div class="secret"><input data-ef="${k}" class="mono" value="${esc(v)}" autocomplete="off"><button type="button" class="copy" data-copy="${esc(String(v).replace(/\s+/g, ""))}">Copy</button><button type="button" class="copy" data-empact="hide" data-k="${k}">Hide</button></div></label>`;
+  }
+  if (type === "select") return `<label class="f">${label}<select data-ef="${k}"><option value="">—</option>${opts.map(o => `<option ${v === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`;
+  if (type === "area") return `<label class="f">${label}<textarea data-ef="${k}" rows="2" style="min-height:0">${esc(v)}</textarea></label>`;
+  return `<label class="f">${label}<input data-ef="${k}" ${type === "date" ? 'type="date"' : type === "number" ? 'type="number" step="0.5"' : ""} value="${esc(v)}"></label>`;
+}
+
+function renderEmpPanel() {
+  const e = state.employees.get(emp.openId); if (!e) return closeEmpPanel();
+  const P = $("#empPanel");
+  const scrollTop = P.querySelector(".panel-body")?.scrollTop || 0;
+  const cp = currentPay(e);
+  P.innerHTML = `<div class="panel-head">
+      <select data-ef="status" aria-label="Status" style="padding:7px 10px;border-radius:8px;border:1px solid var(--line);font-weight:600">${EMP_STATUS.map(x => `<option ${(e.status || "Active") === x ? "selected" : ""}>${x}</option>`).join("")}</select>
+      <span class="spacer"></span><button class="btn ghost small" data-empact="close">✕ Close</button></div>
+    <div class="panel-body">
+      <label class="f" style="margin-top:6px">Name<input data-ef="name" value="${esc(e.name || "")}" style="font-size:19px;font-weight:650"></label>
+      <p class="muted" style="margin:4px 0 6px;font-size:14px">adaptABILITY Therapie GmbH${e.role ? " · " + esc(e.role) : ""}${e.statusSince ? ` · ${esc(e.status)} since ${fmtLong(e.statusSince)}` : ""}</p>
+
+      <div class="section"><h3>Pay and employer cost</h3>
+        <div class="kpi">
+          <div><b>${cp ? eur(monthlyGross(e)) : "—"}</b><span>Gross / month${cp?.kind === "hourly" ? ` (${eur(cp.amount)}/h × ${weeklyHoursOf(e)} h/wk)` : ""}</span></div>
+          <div><b>${cp ? eur(employerCost(e)) : "—"}</b><span>Employer cost / month (est. ${employerRate(e)}%${benefitsMonthly(e) ? " + benefits" : ""})</span></div>
+          <div><b>${cp ? eur(employerCost(e) * 12) : "—"}</b><span>Per year (est.)</span></div>
+        </div>
+        <table class="paytbl" style="margin-top:10px"><thead><tr><th>Effective</th><th>Pay</th><th>Note</th></tr></thead><tbody>
+          ${[...(e.pay || [])].sort((a, b) => b.effective.localeCompare(a.effective)).map(p => `<tr class="${p === cp ? "cur" : ""}"><td>${fmtY(p.effective)}${p.effective > today() ? ' <span class="chip">planned</span>' : ""}</td><td>${eur(p.amount)} ${p.kind === "hourly" ? "/ hour" : "/ month"}</td><td>${esc(p.note || "")}</td></tr>`).join("") || `<tr><td colspan="3" class="muted">No pay recorded yet.</td></tr>`}
+        </tbody></table>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn small primary" data-empact="pay">+ Pay change</button><button class="btn small" data-empact="benefit">+ Benefit</button></div>
+        ${(e.benefits || []).length ? `<div style="margin-top:8px">${e.benefits.map(b => `<div class="clink"><b>${esc(b.name)}</b><span>${eur(b.monthly)} / month</span><button class="x" data-empact="delBenefit" data-id="${b.id}" aria-label="Remove benefit">×</button></div>`).join("")}</div>` : ""}
+      </div>
+
+      <div class="section"><h3>Leave and overtime</h3>
+        <p class="muted" style="font-size:14px;margin:0 0 6px">PTO taken and sick days are tracked in the Scheduler.</p>
+        <div class="grid2"><label class="f">Overtime balance (hours)<input type="number" step="0.25" data-ef="overtimeHours" value="${esc(e.overtimeHours ?? "")}"></label></div>
+      </div>
+
+      ${EMP_SECTIONS.map(sec => `<div class="section"><h3>${sec.title}</h3><div class="grid2">${sec.fields.map(f => empFieldHTML(e, f)).join("")}</div></div>`).join("")}
+
+      <div class="section"><h3>Notes</h3><textarea data-ef="notes" rows="3" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px">${esc(e.notes || "")}</textarea></div>
+
+      <div class="section history"><details open><summary>Change history (${(e.history || []).length})</summary>
+        <ul>${[...(e.history || [])].reverse().map(h => `<li><time>${fmtStamp(h.at)}</time><span>${esc(h.text)}${h.by ? ` <span class="muted">· ${esc(h.by)}</span>` : ""}</span></li>`).join("")}</ul></details></div>
+
+      <div class="section" style="margin-top:28px"><button class="btn danger" data-empact="delete">Delete record</button></div>
+    </div>`;
+  P.querySelector(".panel-body").scrollTop = scrollTop;
+}
+
+const empSaveSoon = debounce(e => saveEmp(e), 500);
+const hv = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? fmtLong(String(v)) : v;
+function empFieldChanged(e, k, val, final) {
+  const old = e[k] ?? "";
+  if (String(old) === String(val)) return;
+  const secret = ["taxId", "svNo", "iban"].includes(k);
+  if (final) {
+    const label = EMP_LABEL[k] || k;
+    // Secret values are never written into the history, only that they changed.
+    const text = secret ? `${label} ${old ? "changed" : "added"}` : k === "notes" ? "Notes updated"
+      : `${label}: ${old === "" ? "—" : hv(old)} → ${val === "" ? "—" : hv(val)}`;
+    const last = e.history?.[e.history.length - 1];
+    // Typing in one field produces one history line, not one per keystroke.
+    if (last && last.field === k && Date.now() - new Date(last.at) < 60000 && last.by === (state.userEmail || "")) { last.text = secret || k === "notes" ? text : `${label}: ${last.from === "" ? "—" : hv(last.from)} → ${val === "" ? "—" : hv(val)}`; last.at = new Date().toISOString(); }
+    else empLog(e, { type: "field", field: k, from: secret ? "" : old, text });
+  }
+  e[k] = val;
+}
+
+function empStatusDialog(e, next) {
+  modal(`<h2>Change status</h2><p><b>${esc(e.status || "Active")}</b> → <b>${esc(next)}</b></p>
+    <label class="f">Effective date<input type="date" name="on" value="${today()}"></label>
+    <label class="f">Note (optional)<input name="note" placeholder="${next === "Left" ? "Reason category, e.g. resignation, end of fixed term" : "e.g. Elternzeit until 31.12.2027"}"></label>`,
+    [{ label: "Cancel", cls: "ghost", onClick: () => renderEmpPanel() },
+     { label: "Save", cls: "primary", primary: true, onClick: v => {
+        empLog(e, { type: "status", text: `Status: ${e.status || "Active"} → ${next}, effective ${fmtLong(v.on || today())}${v.note ? ". " + v.note : ""}` });
+        e.status = next; e.statusSince = v.on || today();
+        saveEmp(e); renderEmpPanel(); renderEmpView(); toast("Status updated");
+     } }]);
+}
+function payDialog(e) {
+  const cp = currentPay(e);
+  modal(`<h2>Pay change</h2>${cp ? `<p class="muted">Current: ${eur(cp.amount)} ${cp.kind === "hourly" ? "per hour" : "per month"} since ${fmtLong(cp.effective)}</p>` : ""}
+    <div class="grid2">
+      <label class="f">Effective from<input type="date" name="effective" value="${today().slice(0, 7)}-01"></label>
+      <label class="f">Type<select name="kind"><option value="monthly" ${cp?.kind !== "hourly" ? "selected" : ""}>Monthly gross salary</option><option value="hourly" ${cp?.kind === "hourly" ? "selected" : ""}>Hourly rate</option></select></label>
+      <label class="f">Amount (€)<input type="number" step="0.01" min="0" name="amount" value="${cp ? esc(cp.amount) : ""}"></label>
+      <label class="f">Note<input name="note" placeholder="Annual raise, new role, contract change…"></label>
+    </div>`,
+    [{ label: "Cancel", cls: "ghost" },
+     { label: "Save", cls: "primary", primary: true, onClick: v => {
+        if (!v.effective || !(+v.amount > 0)) return false;
+        const p = { id: uid(), effective: v.effective, kind: v.kind, amount: +v.amount, note: v.note.trim() };
+        (e.pay ||= []).push(p);
+        empLog(e, { type: "pay", text: `Pay ${cp ? `${eur(cp.amount)} → ` : ""}${eur(p.amount)} ${p.kind === "hourly" ? "/h" : "/month"}, effective ${fmtLong(p.effective)}${p.note ? ". " + p.note : ""}` });
+        saveEmp(e); renderEmpPanel(); renderEmpView(); toast("Pay change recorded");
+     } }]);
+}
+function benefitDialog(e) {
+  modal(`<h2>Add benefit</h2><div class="grid2">
+      <label class="f">Benefit<input name="name" placeholder="bAV, Jobticket, Sachbezug, VWL…"></label>
+      <label class="f">Employer cost per month (€)<input type="number" step="0.01" min="0" name="monthly"></label></div>`,
+    [{ label: "Cancel", cls: "ghost" },
+     { label: "Add", cls: "primary", primary: true, onClick: v => {
+        if (!v.name.trim()) return false;
+        (e.benefits ||= []).push({ id: uid(), name: v.name.trim(), monthly: +v.monthly || 0 });
+        empLog(e, { type: "pay", text: `Benefit added: ${v.name.trim()} (${eur(+v.monthly || 0)}/month)` });
+        saveEmp(e); renderEmpPanel(); renderEmpView();
+     } }]);
+}
+function newEmpDialog() {
+  modal(`<h2>Add employee</h2><label class="f">Name<input name="name" placeholder="First and last name"></label>
+    <p class="muted" style="font-size:13.5px;margin:0">PTO, sick days and credentials stay in the Scheduler.</p>`,
+    [{ label: "Cancel", cls: "ghost" },
+     { label: "Add", cls: "primary", primary: true, onClick: v => {
+        if (!v.name.trim()) return false;
+        const e = newEmployee({ name: v.name.trim(), legalName: v.name.trim() });
+        saveEmp(e); renderEmpView(); setTimeout(() => openEmpPanel(e.id), 0);
+     } }]);
+}
+function costSettingsDialog() {
+  const pr = payroll();
+  modal(`<h2>Cost settings</h2>
+    <p class="muted" style="font-size:14px">Employer social contributions as % of gross, per employment type. These are rough defaults; replace them with the figures from your Steuerberater or payroll (they change yearly and depend on the Krankenkasse).</p>
+    <label class="f">Full-time hours per week (for FTE)<input type="number" name="ft" value="${pr.fullTimeHours}" min="1" max="60"></label>
+    <div class="grid2">${EMP_TYPES.map((t, i) => `<label class="f">${t} (%)<input type="number" step="0.1" min="0" name="r${i}" value="${pr.rates[t]}"></label>`).join("")}</div>`,
+    [{ label: "Cancel", cls: "ghost" },
+     { label: "Save", cls: "primary", primary: true, onClick: v => {
+        state.settings.payroll = { fullTimeHours: +v.ft || 40, rates: Object.fromEntries(EMP_TYPES.map((t, i) => [t, +v["r" + i] || 0])) };
+        saveSettings(); renderEmpView(); if (emp.openId) renderEmpPanel(); toast("Cost settings saved");
+     } }]);
+}
+function confirmDeleteEmp(e) {
+  modal(`<h2>Delete this record?</h2><p>All payroll details and history for <b>${esc(e.name || e.legalName || "this employee")}</b> will be removed from the tracker. The Scheduler is not affected.</p>
+    <p class="muted" style="font-size:14px">Payroll and tax records usually have to be kept for several years after someone leaves. Check the retention period with your Steuerberater before deleting; for leavers, setting the status to “Left” keeps the record out of the totals.</p>`,
+    [{ label: "Cancel", cls: "ghost" },
+     { label: "Delete permanently", cls: "primary", primary: true, onClick: () => {
+        state.employees.delete(e.id); store.deleteEmployees([e.id]).catch(err => toast("Could not delete: " + err.message));
+        closeEmpPanel(); renderEmpView(); toast("Record deleted");
+     } }]);
+}
+
+function wireEmployees() {
+  document.addEventListener("click", ev => {
+    const row = ev.target.closest("[data-emp]"); if (row) { openEmpPanel(row.dataset.emp); return; }
+    const a = ev.target.closest("[data-empact]"); if (!a) return;
+    const e = state.employees.get(emp.openId);
+    ({
+      new: newEmpDialog, costs: costSettingsDialog,
+      close: closeEmpPanel,
+      reveal: () => { emp.reveal.add(a.dataset.k); renderEmpPanel(); },
+      hide: () => { emp.reveal.delete(a.dataset.k); renderEmpPanel(); },
+      pay: () => e && payDialog(e), benefit: () => e && benefitDialog(e),
+      delBenefit: () => { if (!e) return; const b = e.benefits.find(x => x.id === a.dataset.id); e.benefits = e.benefits.filter(x => x.id !== a.dataset.id); empLog(e, { type: "pay", text: `Benefit removed: ${b?.name || ""}` }); saveEmp(e); renderEmpPanel(); renderEmpView(); },
+      delete: () => e && confirmDeleteEmp(e),
+    })[a.dataset.empact]?.();
+  });
+  const P = $("#empPanel");
+  P.addEventListener("input", ev => {
+    const k = ev.target.dataset.ef; const e = state.employees.get(emp.openId);
+    if (!k || !e || ev.target.tagName === "SELECT" || ev.target.type === "date") return;
+    empFieldChanged(e, k, ev.target.value, true); empSaveSoon(e);
+  });
+  P.addEventListener("change", ev => {
+    const k = ev.target.dataset.ef; const e = state.employees.get(emp.openId);
+    if (!k || !e) return;
+    if (k === "status") { empStatusDialog(e, ev.target.value); return; }
+    if (ev.target.tagName === "SELECT" || ev.target.type === "date") { empFieldChanged(e, k, ev.target.value, true); saveEmp(e); renderEmpPanel(); renderEmpView(); }
+    else renderEmpView();
+  });
+  document.addEventListener("change", ev => { if (ev.target.id === "empFilter") { emp.filter = ev.target.value; renderEmpView(); } });
+}
+
+/* ================================================================
    12. TOAST
    ================================================================ */
 let toastTimer;
@@ -2677,12 +2985,13 @@ function wireGlobal() {
   $("#newTask").onclick = () => openQuickAdd("todo");
   $("#undoBtn").onclick = undo;
   $("#removeExamples").onclick = confirmRemoveExamples;
-  $("#scrim").onclick = closePanel;
+  $("#scrim").onclick = () => { closePanel(); closeEmpPanel(); };
   document.addEventListener("keydown", e => {
     const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
     if (e.key === "Escape") {
       if (!$("#modal").hidden) closeModal();
       else if (!$("#flipCard").hidden) { if (flip.editing || flip.history) { flip.editing = false; flip.history = false; renderBack(); } else closeFlip(); }
+      else if (!$("#empPanel").hidden) closeEmpPanel();
       else if (state.openId) closePanel();
       else if (!$("#review").hidden) closeReview();
     }
@@ -2698,7 +3007,7 @@ function start() {
   if (started) return; started = true;
   $("#login").hidden = true;
   $("#app").hidden = false;
-  buildBoard(); wireGlobal(); wirePanel(); wireReview(); wireReminders(); wireCompanies(); wireContacts();
+  buildBoard(); wireGlobal(); wirePanel(); wireReview(); wireReminders(); wireCompanies(); wireContacts(); wireEmployees();
   store.subscribe(
     tasks => {
       state.tasks = new Map(tasks.map(t => [t.id, t]));
@@ -2710,7 +3019,8 @@ function start() {
     err => { console.error(err); toast("Connection problem: " + err.message); },
     rems => { state.reminders = new Map(rems.map(r => [r.id, r])); renderAll(); },
     ents => { state.entities = new Map(ents.map(e => [e.id, e])); if (state.view === "companies" && !flip.editing) renderEntView(); },
-    cts => { state.contacts = new Map(cts.map(c => [c.id, c])); renderAll(); if (state.openId && !$("#panel").contains(document.activeElement)) renderPanel(); }
+    cts => { state.contacts = new Map(cts.map(c => [c.id, c])); renderAll(); if (state.openId && !$("#panel").contains(document.activeElement)) renderPanel(); },
+    emps => { state.employees = new Map(emps.map(e => [e.id, e])); renderAll(); if (emp.openId && !$("#empPanel").contains(document.activeElement)) renderEmpPanel(); }
   );
   setSaveState();
 }
