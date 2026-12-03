@@ -2702,7 +2702,27 @@ const payroll = () => ({ ...DEFAULT_PAYROLL, ...(state.settings.payroll || {}), 
 /* ---------- derived pay figures ---------- */
 const weeklyHoursOf = e => +(e.weeklyHours || 0);
 function currentPay(e) { return [...(e.pay || [])].filter(p => p.effective && p.effective <= today()).sort((a, b) => b.effective.localeCompare(a.effective))[0] || null; }
-function monthlyGross(e) { const p = currentPay(e); if (!p) return 0; return p.kind === "hourly" ? +p.amount * weeklyHoursOf(e) * 52 / 12 : +p.amount; }
+// Hourly pay can have two rates: direct therapy (amount) and admin (adminRate).
+// The monthly estimate splits contract hours using the expected therapy hours/week.
+const hasSplit = p => p?.kind === "hourly" && +p.adminRate > 0;
+function hoursSplit(e, p) {
+  const wh = weeklyHoursOf(e);
+  if (!hasSplit(p)) return { therapy: wh, admin: 0 };
+  const th = Math.min(wh, Math.max(0, p.therapyHours === "" || p.therapyHours == null ? wh : +p.therapyHours));
+  return { therapy: th, admin: Math.max(0, wh - th) };
+}
+function monthlyGross(e) {
+  const p = currentPay(e); if (!p) return 0;
+  if (p.kind !== "hourly") return +p.amount;
+  const { therapy, admin } = hoursSplit(e, p);
+  return (therapy * +p.amount + admin * (hasSplit(p) ? +p.adminRate : +p.amount)) * 52 / 12;
+}
+function payLabel(p) {
+  if (!p) return "—";
+  if (p.kind !== "hourly") return `${eur(p.amount)} / month (salaried)`;
+  return hasSplit(p) ? `${eur(p.amount)}/h therapy · ${eur(p.adminRate)}/h admin` : `${eur(p.amount)} / hour`;
+}
+const payTypeLabel = p => !p ? "—" : p.kind !== "hourly" ? "Salaried" : hasSplit(p) ? "Hourly · 2 rates" : "Hourly";
 const benefitsMonthly = e => (e.benefits || []).reduce((n, b) => n + (+b.monthly || 0), 0);
 const employerRate = e => (payroll().rates[e.employmentType] ?? 21);
 const employerCost = e => monthlyGross(e) * (1 + employerRate(e) / 100) + benefitsMonthly(e);
@@ -2749,9 +2769,10 @@ function renderEmpView() {
       <select id="empFilter" style="padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff"><option value="current" ${emp.filter === "current" ? "selected" : ""}>Current staff</option><option value="all" ${emp.filter === "all" ? "selected" : ""}>Everyone, incl. leavers</option></select>
       <span class="muted" style="font-size:13px">Employer cost = gross × (1 + employer contribution %) + benefits. An estimate; set your Steuerberater's rates under Cost settings.</span>
     </div>
-    ${list.length ? `<table class="emp-table"><thead><tr><th>Name</th><th>Role</th><th class="num">h / week</th><th>Start</th><th class="num">Gross / month</th><th class="num">Employer cost / month</th><th>Status</th></tr></thead><tbody>
+    ${list.length ? `<table class="emp-table"><thead><tr><th>Name</th><th>Role</th><th class="num">h / week</th><th>Start</th><th>Pay type</th><th class="num">Gross / month</th><th class="num">Employer cost / month</th><th>Status</th></tr></thead><tbody>
       ${list.map(e => `<tr data-emp="${e.id}"><td><b>${esc(e.name || e.legalName || "—")}</b></td>
           <td>${esc(e.role || "—")}</td><td class="num">${weeklyHoursOf(e) || "—"}</td><td>${e.startDate ? fmtY(e.startDate) : "—"}</td>
+          <td>${payTypeLabel(currentPay(e))}</td>
           <td class="num">${currentPay(e) ? eur(monthlyGross(e)) : "—"}</td><td class="num">${currentPay(e) ? eur(employerCost(e)) : "—"}</td>
           <td>${esc(e.status || "Active")}</td></tr>`).join("")}
     </tbody></table>` : `<div class="rempty">No employee records yet. Click <b>+ Add employee</b> to start. Pay, contract, tax and insurance details live here; PTO, sick days and credentials stay in the Scheduler.</div>`}`;
@@ -2786,12 +2807,14 @@ function renderEmpPanel() {
 
       <div class="section"><h3>Pay and employer cost</h3>
         <div class="kpi">
-          <div><b>${cp ? eur(monthlyGross(e)) : "—"}</b><span>Gross / month${cp?.kind === "hourly" ? ` (${eur(cp.amount)}/h × ${weeklyHoursOf(e)} h/wk)` : ""}</span></div>
+          <div><b>${cp ? eur(monthlyGross(e)) : "—"}</b><span>Gross / month${cp?.kind === "hourly" ? (() => { const h = hoursSplit(e, cp); return hasSplit(cp)
+            ? ` (est. ${h.therapy} h therapy × ${eur(cp.amount)} + ${h.admin} h admin × ${eur(cp.adminRate)} per week)`
+            : ` (${eur(cp.amount)}/h × ${weeklyHoursOf(e)} h/wk)`; })() : ""}${cp?.kind === "hourly" && !weeklyHoursOf(e) ? " · add contract hours/week below" : ""}</span></div>
           <div><b>${cp ? eur(employerCost(e)) : "—"}</b><span>Employer cost / month (est. ${employerRate(e)}%${benefitsMonthly(e) ? " + benefits" : ""})</span></div>
           <div><b>${cp ? eur(employerCost(e) * 12) : "—"}</b><span>Per year (est.)</span></div>
         </div>
         <table class="paytbl" style="margin-top:10px"><thead><tr><th>Effective</th><th>Pay</th><th>Note</th></tr></thead><tbody>
-          ${[...(e.pay || [])].sort((a, b) => b.effective.localeCompare(a.effective)).map(p => `<tr class="${p === cp ? "cur" : ""}"><td>${fmtY(p.effective)}${p.effective > today() ? ' <span class="chip">planned</span>' : ""}</td><td>${eur(p.amount)} ${p.kind === "hourly" ? "/ hour" : "/ month"}</td><td>${esc(p.note || "")}</td></tr>`).join("") || `<tr><td colspan="3" class="muted">No pay recorded yet.</td></tr>`}
+          ${[...(e.pay || [])].sort((a, b) => b.effective.localeCompare(a.effective)).map(p => `<tr class="${p === cp ? "cur" : ""}"><td>${fmtY(p.effective)}${p.effective > today() ? ' <span class="chip">planned</span>' : ""}</td><td>${payLabel(p)}${hasSplit(p) && p.therapyHours !== "" && p.therapyHours != null ? `<div class="muted" style="font-size:12.5px">expected ${esc(p.therapyHours)} h/week direct therapy</div>` : ""}</td><td>${esc(p.note || "")}</td></tr>`).join("") || `<tr><td colspan="3" class="muted">No pay recorded yet.</td></tr>`}
         </tbody></table>
         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn small primary" data-empact="pay">+ Pay change</button><button class="btn small" data-empact="benefit">+ Benefit</button></div>
         ${(e.benefits || []).length ? `<div style="margin-top:8px">${e.benefits.map(b => `<div class="clink"><b>${esc(b.name)}</b><span>${eur(b.monthly)} / month</span><button class="x" data-empact="delBenefit" data-id="${b.id}" aria-label="Remove benefit">×</button></div>`).join("")}</div>` : ""}
@@ -2846,21 +2869,57 @@ function empStatusDialog(e, next) {
 }
 function payDialog(e) {
   const cp = currentPay(e);
-  modal(`<h2>Pay change</h2>${cp ? `<p class="muted">Current: ${eur(cp.amount)} ${cp.kind === "hourly" ? "per hour" : "per month"} since ${fmtLong(cp.effective)}</p>` : ""}
+  const hourly = cp?.kind === "hourly";
+  const wh = weeklyHoursOf(e);
+  const form = modal(`<h2>Pay change</h2>${cp ? `<p class="muted">Current: ${payLabel(cp)} since ${fmtLong(cp.effective)}</p>` : ""}
     <div class="grid2">
       <label class="f">Effective from<input type="date" name="effective" value="${today().slice(0, 7)}-01"></label>
-      <label class="f">Type<select name="kind"><option value="monthly" ${cp?.kind !== "hourly" ? "selected" : ""}>Monthly gross salary</option><option value="hourly" ${cp?.kind === "hourly" ? "selected" : ""}>Hourly rate</option></select></label>
-      <label class="f">Amount (€)<input type="number" step="0.01" min="0" name="amount" value="${cp ? esc(cp.amount) : ""}"></label>
-      <label class="f">Note<input name="note" placeholder="Annual raise, new role, contract change…"></label>
-    </div>`,
+      <label class="f">Pay type<select name="kind"><option value="monthly" ${!hourly ? "selected" : ""}>Salaried (monthly gross)</option><option value="hourly" ${hourly ? "selected" : ""}>Hourly</option></select></label>
+    </div>
+    <div data-show="monthly" class="grid2">
+      <label class="f">Monthly gross salary (€)<input type="number" step="0.01" min="0" name="salary" value="${cp && !hourly ? esc(cp.amount) : ""}"></label>
+    </div>
+    <div data-show="hourly">
+      <label class="toggle" style="font-size:14.5px;margin:2px 0 8px"><input type="checkbox" name="split" ${hasSplit(cp) ? "checked" : ""}> Different rates for direct therapy and admin time</label>
+      <div class="grid2">
+        <label class="f"><span data-rate-label>${hasSplit(cp) ? "Direct therapy rate (€/h)" : "Hourly rate (€/h)"}</span><input type="number" step="0.01" min="0" name="rate" value="${hourly ? esc(cp.amount) : ""}"></label>
+        <label class="f" data-split>Admin rate (€/h)<input type="number" step="0.01" min="0" name="adminRate" value="${hasSplit(cp) ? esc(cp.adminRate) : ""}"></label>
+        <label class="f" data-split>Expected direct therapy hours / week${wh ? ` (of ${wh})` : ""}<input type="number" step="0.5" min="0" ${wh ? `max="${wh}"` : ""} name="therapyHours" value="${hasSplit(cp) ? esc(cp.therapyHours ?? "") : ""}" placeholder="${wh ? "e.g. " + Math.round(wh * 0.75) : ""}"></label>
+      </div>
+      <p class="muted" style="font-size:13px;margin:4px 0 0" data-split>Only used to estimate monthly pay and employer cost; actual pay follows the hours worked. The remaining contract hours count as admin.</p>
+      ${wh ? "" : `<p style="font-size:13px;margin:4px 0 0;color:var(--warn)">Add “Contract hours / week” in the record so hourly pay can be estimated per month.</p>`}
+    </div>
+    <label class="f">Note<input name="note" placeholder="Annual raise, new role, contract change…"></label>
+    <p id="payErr" style="color:var(--danger);font-size:14px;margin:0"></p>`,
     [{ label: "Cancel", cls: "ghost" },
-     { label: "Save", cls: "primary", primary: true, onClick: v => {
-        if (!v.effective || !(+v.amount > 0)) return false;
-        const p = { id: uid(), effective: v.effective, kind: v.kind, amount: +v.amount, note: v.note.trim() };
+     { label: "Save", cls: "primary", primary: true, onClick: (v, f) => {
+        const err = m => { f.querySelector("#payErr").textContent = m; return false; };
+        if (!v.effective) return err("Pick the effective date.");
+        let p;
+        if (v.kind === "monthly") {
+          if (!(+v.salary > 0)) return err("Enter the monthly gross salary.");
+          p = { id: uid(), effective: v.effective, kind: "monthly", amount: +v.salary, note: v.note.trim() };
+        } else {
+          if (!(+v.rate > 0)) return err(v.split ? "Enter the direct therapy rate." : "Enter the hourly rate.");
+          p = { id: uid(), effective: v.effective, kind: "hourly", amount: +v.rate, note: v.note.trim() };
+          if (v.split) {
+            if (!(+v.adminRate > 0)) return err("Enter the admin rate, or untick “different rates”.");
+            p.adminRate = +v.adminRate;
+            p.therapyHours = v.therapyHours === "" ? "" : Math.max(0, +v.therapyHours);
+          }
+        }
         (e.pay ||= []).push(p);
-        empLog(e, { type: "pay", text: `Pay ${cp ? `${eur(cp.amount)} → ` : ""}${eur(p.amount)} ${p.kind === "hourly" ? "/h" : "/month"}, effective ${fmtLong(p.effective)}${p.note ? ". " + p.note : ""}` });
+        empLog(e, { type: "pay", text: `Pay ${cp ? `${payLabel(cp)} → ` : ""}${payLabel(p)}${hasSplit(p) && p.therapyHours !== "" ? ` (expected ${p.therapyHours} h/week therapy)` : ""}, effective ${fmtLong(p.effective)}${p.note ? ". " + p.note : ""}` });
         saveEmp(e); renderEmpPanel(); renderEmpView(); toast("Pay change recorded");
      } }]);
+  const sync = () => {
+    const kind = form.querySelector('[name="kind"]').value, split = form.querySelector('[name="split"]').checked;
+    form.querySelectorAll("[data-show]").forEach(el => el.hidden = el.dataset.show !== kind);
+    form.querySelectorAll("[data-split]").forEach(el => el.hidden = !split);
+    form.querySelector("[data-rate-label]").textContent = split ? "Direct therapy rate (€/h)" : "Hourly rate (€/h)";
+  };
+  form.addEventListener("change", sync); sync();
+  form.addEventListener("input", () => { form.querySelector("#payErr").textContent = ""; });
 }
 function benefitDialog(e) {
   modal(`<h2>Add benefit</h2><div class="grid2">
