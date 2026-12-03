@@ -443,6 +443,15 @@ const DEFAULT_SETTINGS = {
     "Property and Real Estate", "Government and Regulatory Administration", "General Operations",
   ],
   signature: "Suzanne Ward",
+  // Email signatures per sender (signed-in Google account). Editable under Contacts → Signatures.
+  signatures: {
+    "suzanneward@adaptability.co": { name: "Suzanne Ward", title: "Program Director", gmail: true,
+      de: "Suzanne Ward, BCBA\nProgram Director · Geschäftsführerin | adaptABILITY Therapie GmbH\nHermannstraße 5 · 66877 Ramstein-Miesenbach\nTel. +49 6371 952 6047 · suzanneward@adaptability.co\nwww.adaptability.co\n\nadaptABILITY Therapie GmbH · Sitz: Ramstein-Miesenbach · Amtsgericht Zweibrücken, HRB 33512\nGeschäftsführerin: Suzanne Ward · USt-IdNr. DE462346255",
+      en: "Suzanne Ward, BCBA\nProgram Director · Managing Director | adaptABILITY Therapie GmbH\nHermannstraße 5 · 66877 Ramstein-Miesenbach, Germany\nPhone +49 6371 952 6047 · suzanneward@adaptability.co\nwww.adaptability.co\n\nadaptABILITY Therapie GmbH · Registered office: Ramstein-Miesenbach · Local court Zweibrücken, HRB 33512\nManaging Director: Suzanne Ward · VAT ID DE462346255" },
+    "tobias@adaptability.co": { name: "Tobias Schiebelhut", title: "CFO", gmail: true,
+      de: "Tobias Schiebelhut\nCFO | adaptABILITY Therapie GmbH\nHermannstraße 5 · 66877 Ramstein-Miesenbach\nTel. +49 6371 952 6047 · tobias@adaptability.co\nwww.adaptability.co\n\nadaptABILITY Therapie GmbH · Sitz: Ramstein-Miesenbach · Amtsgericht Zweibrücken, HRB 33512\nGeschäftsführerin: Suzanne Ward · USt-IdNr. DE462346255",
+      en: "Tobias Schiebelhut\nCFO | adaptABILITY Therapie GmbH\nHermannstraße 5 · 66877 Ramstein-Miesenbach, Germany\nPhone +49 6371 952 6047 · tobias@adaptability.co\nwww.adaptability.co\n\nadaptABILITY Therapie GmbH · Registered office: Ramstein-Miesenbach · Local court Zweibrücken, HRB 33512\nManaging Director: Suzanne Ward · VAT ID DE462346255" },
+  },
 };
 
 /* ================================================================
@@ -1378,10 +1387,15 @@ function setStatus(t, s) {
   toast(`Moved to ${STATUS_NAME[s]}`, true);
 }
 
-function emailText(t, lang) {
+const signatures = () => ({ ...DEFAULT_SETTINGS.signatures, ...(state.settings.signatures || {}) });
+const defaultSender = () => { const all = signatures(); const me = (state.userEmail || "").toLowerCase(); return all[me] ? me : Object.keys(all)[0]; };
+// With "gmail" on, Gmail inserts the person's own signature (with logo), so the draft gets none.
+const sigBlock = (from, lang) => { const x = signatures()[from]; if (!x) return state.settings.signature || ""; if (x.gmail) return ""; return (lang === "en" ? x.en : x.de) || x.de || x.name; };
+const SIGNATURE_PAGE = "signature.html";
+function emailText(t, lang, from = defaultSender()) {
   const w = t.waiting || {};
   const comp = (t.companies || []).map(company).filter(Boolean).map(c => c.name).join(", ");
-  const sig = state.settings.signature || "";
+  const sig = sigBlock(from, lang);
   const what = w.what || t.title;
   if (lang === "de") return `Betreff: Nachfrage – ${what}
 
@@ -1412,7 +1426,7 @@ ${sig}`;
 // Follow-up email: opens the composer pre-filled with the German template.
 function emailTemplate(t) {
   const w = t.waiting || {};
-  const [first, ...rest] = emailText(t, "de").split("\n");
+  const [first, ...rest] = emailText(t, "de", defaultSender()).split("\n");
   composeEmail({ task: t, followUp: true,
     purpose: `Follow up politely on: ${w.what || t.title}${w.contactedOn ? ` (last contacted ${fmtLong(w.contactedOn)})` : ""}. Ask for the current status and whether anything else is needed from us.`,
     subject: first.replace(/^(Subject|Betreff):\s*/i, ""), body: rest.join("\n").trim() });
@@ -1425,9 +1439,10 @@ function emailTemplate(t) {
 const AI_SYSTEM = `You draft short, correct business emails for the sender, who owns several companies in Germany.
 Rules:
 - Write in the requested language. German must be natural, error-free business German.
-- Tone "formal": use "Sie". Greeting "Sehr geehrte Frau X," / "Sehr geehrter Herr X," when the recipient's name and title are clear (e.g. "Frau Becker"); otherwise "Sehr geehrte Damen und Herren,". Close with "Mit freundlichen Grüßen" and the sender's name on the next line.
-- Tone "friendly": still "Sie". Greeting "Guten Tag Frau X," (or "Guten Tag,"), close with "Viele Grüße" and the sender's name.
-- In English use a polite, professional tone.
+- Tone "formal": use "Sie". Greeting "Sehr geehrte Frau X," / "Sehr geehrter Herr X," when the recipient's name and title are clear (e.g. "Frau Becker"); otherwise "Sehr geehrte Damen und Herren,". Close with "Mit freundlichen Grüßen".
+- Tone "friendly": still "Sie". Greeting "Guten Tag Frau X," (or "Guten Tag,"), close with "Viele Grüße".
+- In English use a polite, professional tone and close with "Kind regards,".
+- End the body with the closing phrase only. Do NOT add the sender's name, title or contact details: the app appends the sender's signature block.
 - Keep it concise: usually under 150 words. One clear request.
 - Use ONLY facts given in the context. Never invent numbers, dates, account details, reference numbers or legal/tax statements. Where something is missing, write a placeholder in square brackets, e.g. [Aktenzeichen].
 - Do not give legal or tax advice.
@@ -1448,9 +1463,10 @@ function getAIModel() {
   return aiModelPromise;
 }
 
-function emailContext({ task, contacts, lang, tone, purpose }) {
+function emailContext({ task, contacts, lang, tone, purpose, from = defaultSender() }) {
   const L = [];
-  L.push(`Sender: ${state.settings.signature || "Suzanne Ward"}`);
+  const snd = signatures()[from] || {};
+  L.push(`Sender: ${snd.name || "Suzanne Ward"}${snd.title ? ", " + snd.title : ""}, adaptABILITY Therapie GmbH`);
   L.push(`Language: ${lang === "de" ? "German" : "English"}; tone: ${tone}`);
   if (contacts.length) L.push(`Recipient(s): ${contacts.map(c => [c.name, c.role, c.org].filter(Boolean).join(", ")).join(" | ")}`);
   if (task) {
@@ -1478,7 +1494,10 @@ function composeEmail({ task = null, contacts = null, followUp = false, purpose 
   const cts = contacts || (task ? (task.contactIds || []).map(id => state.contacts.get(id)).filter(Boolean) : []);
   const to = cts.map(c => c.email).filter(Boolean).join(", ");
   const form = modal(`<h2>${followUp ? "Follow-up email" : "Write email"}${task ? ` <span class="muted" style="font-size:14px;font-weight:400">· ${esc(task.title)}</span>` : ""}</h2>
-    <label class="f">To<input name="to" value="${esc(to)}" placeholder="name@example.de"></label>
+    <div class="grid2">
+      <label class="f">From (signature) <span id="sigHint" class="muted" style="font-size:12px"></span><select name="from">${Object.entries(signatures()).map(([k, x]) => `<option value="${esc(k)}" ${k === defaultSender() ? "selected" : ""}>${esc(x.name)}${x.title ? " · " + esc(x.title) : ""}</option>`).join("")}</select></label>
+      <label class="f">To<input name="to" value="${esc(to)}" placeholder="name@example.de"></label>
+    </div>
     <label class="f">What should the email say? (any language)<textarea name="purpose" rows="2" style="min-height:0" placeholder="Ask the bank whether the account application is complete and when we can expect the IBAN.">${esc(purpose)}</textarea></label>
     <div class="grid2">
       <label class="f">Language<select name="lang"><option value="de" selected>Deutsch</option><option value="en">English</option></select></label>
@@ -1499,16 +1518,30 @@ function composeEmail({ task = null, contacts = null, followUp = false, purpose 
         return false;
      } }]);
   const btn = form.querySelector("#aiDraft"), status = form.querySelector("#aiStatus");
+  // Keep the signature block in the body in step with the chosen sender and language.
+  const fld = n => form.querySelector(`[name="${n}"]`);
+  let curSig = sigBlock(fld("from").value, fld("lang").value);
+  const swapSig = () => {
+    const next = sigBlock(fld("from").value, fld("lang").value), b = fld("body");
+    if (curSig && b.value.includes(curSig)) b.value = b.value.replace(curSig, next);
+    curSig = next;
+  };
+  const hint = () => { form.querySelector("#sigHint").textContent = signatures()[fld("from").value]?.gmail ? "· Gmail adds the signature with logo" : ""; };
+  hint();
+  fld("from").addEventListener("change", () => { swapSig(); hint(); });
+  fld("lang").addEventListener("change", swapSig);
   btn.addEventListener("click", async () => {
     const v = Object.fromEntries(new FormData(form));
     btn.disabled = true; btn.textContent = "Drafting…"; status.style.color = ""; status.textContent = "Asking Gemini…";
     try {
       const model = await getAIModel();
-      const res = await model.generateContent(emailContext({ task, contacts: cts, lang: v.lang, tone: v.tone, purpose: v.purpose.trim() }));
+      const res = await model.generateContent(emailContext({ task, contacts: cts, lang: v.lang, tone: v.tone, purpose: v.purpose.trim(), from: v.from }));
       const raw = res.response.text().trim().replace(/^```(json)?|```$/g, "");
       let out; try { out = JSON.parse(raw); } catch { out = { subject: v.subject, body: raw }; }
       form.querySelector('[name="subject"]').value = out.subject || v.subject;
-      form.querySelector('[name="body"]').value = (out.body || "").replace(/\\n/g, "\n");
+      const sig = sigBlock(v.from, v.lang);
+      form.querySelector('[name="body"]').value = (out.body || "").replace(/\\n/g, "\n").trimEnd() + (sig ? "\n" + sig : "");
+      curSig = sig;
       status.textContent = "Draft ready. Check names, dates and [placeholders] before sending.";
     } catch (e) {
       console.error(e);
@@ -2440,6 +2473,7 @@ function renderCtView() {
     .sort((a, b) => a.name.localeCompare(b.name));
   const roles = [...new Set([...CONTACT_ROLES, ...[...state.contacts.values()].map(c => c.role).filter(Boolean)])];
   V.innerHTML = `<div class="ev-head" style="display:flex;align-items:center;gap:10px;margin:4px 0"><h2 style="flex:1;margin:0;font-size:20px">Contacts</h2>
+      <button class="btn" data-ctact="sigs">✎ Email signatures</button>
       <button class="btn" data-ctact="import">⇪ Import contacts</button>
       <button class="btn primary" data-ctact="new">+ Add contact</button></div>
     <div class="ct-tools">
@@ -2652,11 +2686,28 @@ function importContactsDialog() {
   });
 }
 
+function signaturesDialog() {
+  const all = signatures();
+  modal(`<h2>Email signatures</h2>
+    <p class="muted" style="font-size:14px;margin:0">The composer picks the signed-in person; it can be switched per email. Everyone's Gmail signature with the logo is made on the <a href="${SIGNATURE_PAGE}" target="_blank" rel="noopener">signature page ↗</a>.</p>
+    ${Object.entries(all).map(([k, x], i) => `<div class="section" style="margin-top:6px"><h3>${esc(x.name)} · ${esc(k)}</h3>
+      <div class="grid2"><label class="f">Name<input name="n${i}" value="${esc(x.name)}"></label><label class="f">Title<input name="t${i}" value="${esc(x.title || "")}"></label></div>
+      <label class="toggle" style="font-size:14.5px;margin:4px 0 8px"><input type="checkbox" name="g${i}" ${x.gmail ? "checked" : ""}> Gmail adds my signature with logo (don't add the text signature below)</label>
+      <label class="f">German signature<textarea name="de${i}" rows="7" style="min-height:0;font-size:13.5px">${esc(x.de || "")}</textarea></label>
+      <label class="f">English signature<textarea name="en${i}" rows="7" style="min-height:0;font-size:13.5px">${esc(x.en || "")}</textarea></label></div>`).join("")}`,
+    [{ label: "Cancel", cls: "ghost" },
+     { label: "Save", cls: "primary", primary: true, onClick: v => {
+        state.settings.signatures = Object.fromEntries(Object.keys(all).map((k, i) => [k, { name: v["n" + i].trim(), title: v["t" + i].trim(), gmail: !!v["g" + i], de: v["de" + i].trim(), en: v["en" + i].trim() }]));
+        saveSettings(); toast("Signatures saved");
+     } }]);
+}
+
 function wireContacts() {
   document.addEventListener("click", e => {
     const a = e.target.closest("[data-ctact]"); if (!a) return;
     if (a.dataset.ctact === "new") contactForm(null, { companies: ctFilter.company ? [ctFilter.company] : [] });
     else if (a.dataset.ctact === "import") importContactsDialog();
+    else if (a.dataset.ctact === "sigs") signaturesDialog();
     else if (a.dataset.ctact === "edit") { const c = state.contacts.get(a.dataset.id); if (c) contactForm(c); }
     else if (a.dataset.ctact === "write") { const c = state.contacts.get(a.dataset.id); if (c) composeEmail({ contacts: [c] }); }
   });
