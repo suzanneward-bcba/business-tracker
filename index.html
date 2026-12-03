@@ -331,6 +331,23 @@ label.f input,label.f select,label.f textarea{font-size:15.5px;color:var(--ink);
 .kpi b{display:block;font-size:17px}
 .kpi span{font-size:12px;color:var(--muted)}
 
+/* Long German words: hyphenate user content (marked lang="de" by script),
+   break anything the dictionary doesn't know, let boxes shrink, and keep
+   one-line items (chips, pills) on one line with "…" and a hover tooltip. */
+.card-title,.next,.meta,.flag,.warn,.row,.status-line,.priorities .t,.col-head h2,
+.curnext,.history li,.notes-list li,.kv dt,.kv dd,.ent .nm,.ent .lg,.ent .facts,.pct-tag,
+.ct .cn,.ct .co,.ct .line,.clink,.emp-table td,.ritem h3,.rgrid div,.rrow .rt,.rrow .rm,
+.hist .what,.dialog p,.dialog h2,.pf-head h2,#empPanel h2,.imp-row,.bankcard,.tile span,
+.empty,.rempty{hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:10 4 4;overflow-wrap:anywhere;word-break:normal}
+.card,.ent,.ct,.ritem,.rrow,.clink,.col,.list,.kv dd,.rgrid div,.panel-body,.dialog{min-width:0}
+.card-top{min-width:0}
+.chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;display:inline-block}
+.pill{max-width:min(420px,100%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.emp-table{table-layout:auto}
+#empView,#ctView{min-width:0}
+.ct .line span,.ct .line a{min-width:0;overflow-wrap:anywhere}
+.priorities li .t{hyphens:none;overflow-wrap:normal}
+
 /* Login */
 .login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
 .login .box{background:#fff;border-radius:16px;padding:32px;max-width:420px;width:100%;box-shadow:var(--shadow);text-align:center}
@@ -3066,6 +3083,17 @@ function toastAction(msg, label, fn) {
 /* ================================================================
    13. GLOBAL EVENTS & BOOT
    ================================================================ */
+const DE_CONTENT = ".card-title,.next,.meta,.flag,.row,.priorities .t,.curnext,.history li,.notes-list li,.kv dd,.ent .nm,.ent .lg,.ent .facts,.pct-tag,.ct .cn,.ct .co,.clink,.emp-table td,.ritem h3,.rgrid div,.rrow .rt,.rrow .rm,.hist .what,.pill,.chip,.bankcard,.pf-head h2,#empPanel h2,.imp-row";
+function markGerman(root = document) {
+  root.querySelectorAll(DE_CONTENT).forEach(el => { if (!el.lang) el.lang = "de"; });
+}
+new MutationObserver(muts => { for (const m of muts) m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches?.(DE_CONTENT) && !n.lang) n.lang = "de"; markGerman(n); } }); })
+  .observe(document.documentElement, { childList: true, subtree: true });
+document.addEventListener("mouseover", e => {
+  const el = e.target.closest?.(".chip,.pill,.priorities .t");
+  if (el && !el.title && el.scrollWidth > el.clientWidth + 1) el.title = el.textContent.trim();
+});
+
 function wireGlobal() {
   document.addEventListener("click", e => {
     const f = e.target.closest("[data-filter]");
