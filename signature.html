@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>adaptABILITY email signature</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{--berry:#A0407F;--ink:#2b2730;--muted:#6b6470;--line:#e6e1e8;--bg:#f7f5f8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:980px;margin:0 auto;padding:28px 20px 60px}
+  h1{font-size:24px;margin:0 0 4px;color:var(--berry)}
+  .lead{color:var(--muted);margin:0 0 22px}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:22px}
+  @media (max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+  label{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--muted);margin-bottom:12px}
+  input,select{width:100%;min-width:0;font:inherit;font-size:15.5px;color:var(--ink);padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fff}
+  .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  button{font:inherit;font-weight:600;border-radius:10px;padding:9px 15px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button.primary{background:var(--berry);border-color:var(--berry);color:#fff}
+  .preview{background:#fff;border:1px dashed var(--line);border-radius:10px;padding:18px;overflow-x:auto}
+  .msg{font-size:14px;color:var(--berry);min-height:20px;margin-top:8px}
+  ol{padding-left:20px;margin:6px 0 0;font-size:14.5px}
+  ol li{margin-bottom:4px}
+  .note{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <h1>adaptABILITY email signature</h1>
+  <p class="lead">Fill in your details, check the preview, then copy the signature into Gmail. Everyone uses the same layout, logo and company footer. Nothing you type here is saved or sent anywhere.</p>
+
+  <div class="grid">
+    <section class="card" aria-label="Your details">
+      <label>Full name<input id="name" placeholder="Tobias Schiebelhut" autocomplete="name"></label>
+      <div class="row">
+        <label>Credentials (optional)<input id="creds" placeholder="BCBA, M.Sc."></label>
+        <label>Language<select id="lang"><option value="de">Deutsch</option><option value="en">English</option><option value="both">Deutsch + English</option></select></label>
+      </div>
+      <label>Job title<input id="title" placeholder="CFO"></label>
+      <label>Email<input id="email" type="email" placeholder="name@adaptability.co" autocomplete="email"></label>
+      <label>Direct phone or mobile (optional)<input id="direct" placeholder="+49 …"></label>
+      <p class="note">Practice phone, address, website and the legal footer are filled in automatically.</p>
+    </section>
+
+    <section class="card" aria-label="Preview">
+      <div class="preview" id="preview"></div>
+      <div class="btns">
+        <button class="primary" id="copy">Copy signature</button>
+        <button id="copyHtml">Copy HTML code</button>
+      </div>
+      <div class="msg" id="msg" role="status"></div>
+      <h2 style="font-size:16px;margin:18px 0 0">Add it to Gmail (once)</h2>
+      <ol>
+        <li>In Gmail, open <b>Settings ⚙ → See all settings → General</b>.</li>
+        <li>Under <b>Signature</b>, click <b>Create new</b>, name it “adaptABILITY”, and paste with <b>Cmd/Ctrl+V</b>.</li>
+        <li>Under <b>Signature defaults</b>, choose it for <b>new emails</b> and <b>replies/forwards</b>.</li>
+        <li>Scroll down and click <b>Save Changes</b>.</li>
+      </ol>
+      <p class="note">The Gmail phone app uses its own plain-text signature: set it in the app under Settings → your account → Mobile signature.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+// Company details shared by every signature (legal footer per §35a GmbHG).
+const CO = {
+  name: "adaptABILITY Therapie GmbH",
+  street: "Hermannstrasse 5", city: "66877 Ramstein-Miesenbach",
+  phone: "+49 6371 952 6047", web: "www.adaptability.co", webUrl: "https://www.adaptability.co",
+  footer: {
+    de: "adaptABILITY Therapie GmbH · Sitz: Ramstein-Miesenbach · Amtsgericht Zweibrücken, HRB 33512 · Geschäftsführerin: Suzanne Ward · USt-IdNr. DE462346255",
+    en: "adaptABILITY Therapie GmbH · Registered office: Ramstein-Miesenbach · Local court Zweibrücken, HRB 33512 · Managing Director: Suzanne Ward · VAT ID DE462346255"
+  }
+};
+// Absolute address of the logo, so Gmail can load it in every email.
+const LOGO = new URL("assets/adaptability-logo-signature.png", location.href).href;
+const BERRY = "#A0407F", GREY = "#5f5a66", LIGHT = "#8a8390";
+const FONT = "'Century Gothic',CenturyGothic,AppleGothic,Avenir,Arial,sans-serif";
+const $ = id => document.getElementById(id);
+const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function build() {
+  const v = { name: $("name").value.trim(), creds: $("creds").value.trim(), title: $("title").value.trim(),
+    email: $("email").value.trim(), direct: $("direct").value.trim(), lang: $("lang").value };
+  const L = v.lang === "en" ? "en" : "de";
+  const tel = L === "en" ? "Phone" : "Tel.";
+  const mob = L === "en" ? "Direct" : "Direkt";
+  const nameLine = esc(v.name || "Your Name") + (v.creds ? `, ${esc(v.creds)}` : "");
+  const td = `font-family:${FONT};font-size:13px;line-height:19px;color:${GREY};`;
+  const link = `color:${GREY};text-decoration:none;`;
+  const footers = v.lang === "both" ? [CO.footer.de, CO.footer.en] : [CO.footer[L]];
+  return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:${FONT};">
+  <tr>
+    <td valign="middle" style="padding:0 16px 0 0;border-right:2px solid ${BERRY};">
+      <a href="${CO.webUrl}" style="text-decoration:none;"><img src="${LOGO}" width="104" alt="adaptABILITY Therapie" style="display:block;width:104px;height:auto;border:0;"></a>
+    </td>
+    <td valign="middle" style="padding:0 0 0 16px;${td}">
+      <div style="font-family:${FONT};font-size:16px;line-height:22px;font-weight:bold;color:${BERRY};">${nameLine}</div>
+      <div style="font-family:${FONT};font-size:13px;line-height:19px;color:${GREY};">${esc(v.title || "Job title")} | ${CO.name}</div>
+      <div style="height:6px;line-height:6px;font-size:6px;">&nbsp;</div>
+      <div style="${td}">${tel} <a href="tel:${CO.phone.replace(/\s/g, "")}" style="${link}">${CO.phone}</a>${v.direct ? ` · ${mob} <a href="tel:${esc(v.direct.replace(/\s/g, ""))}" style="${link}">${esc(v.direct)}</a>` : ""}</div>
+      <div style="${td}"><a href="mailto:${esc(v.email)}" style="color:${BERRY};text-decoration:none;">${esc(v.email || "name@adaptability.co")}</a> · <a href="${CO.webUrl}" style="${link}">${CO.web}</a></div>
+      <div style="${td}white-space:nowrap;">${CO.street} · ${CO.city}${L === "en" ? ", Germany" : ""}</div>
+    </td>
+  </tr>
+  <tr><td colspan="2" style="padding:10px 0 0 0;font-family:${FONT};font-size:10.5px;line-height:15px;color:${LIGHT};">${footers.join("<br>")}</td></tr>
+</table>`;
+}
+function render() { $("preview").innerHTML = build(); }
+["name", "creds", "title", "email", "direct", "lang"].forEach(id => $(id).addEventListener("input", render));
+render();
+
+async function copyRich() {
+  const html = build();
+  const plain = $("preview").innerText;
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([plain], { type: "text/plain" }) })]);
+    $("msg").textContent = "Copied. Paste it into Gmail's signature box.";
+  } catch {
+    // Fallback: select the rendered preview and copy it as formatted text.
+    const r = document.createRange(); r.selectNodeContents($("preview"));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    const ok = document.execCommand("copy"); s.removeAllRanges();
+    $("msg").textContent = ok ? "Copied. Paste it into Gmail's signature box." : "Couldn't copy automatically. Select the preview and press Cmd/Ctrl+C.";
+  }
+}
+$("copy").addEventListener("click", () => {
+  if (!$("name").value.trim() || !$("email").value.trim()) { $("msg").textContent = "Add at least your name and email first."; return; }
+  copyRich();
+});
+$("copyHtml").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(build()); $("msg").textContent = "HTML code copied."; }
+  catch { $("msg").textContent = "Couldn't copy the code automatically."; }
+});
+// Optional pre-fill from the link, e.g. signature.html?name=…&title=…&email=…
+const q = new URLSearchParams(location.search);
+["name", "creds", "title", "email", "direct", "lang"].forEach(k => { if (q.get(k)) $(k).value = q.get(k); });
+render();
+</script>
+</body>
+</html>
