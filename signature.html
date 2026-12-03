@@ -60,6 +60,7 @@
         <li>Under <b>Signature defaults</b>, choose it for <b>new emails</b> and <b>replies/forwards</b>.</li>
         <li>Scroll down and click <b>Save Changes</b>.</li>
       </ol>
+      <p class="note"><b>Logo not showing in Gmail?</b> In the signature box, delete the broken image, click the <b>Insert image</b> icon → <b>Web address (URL)</b>, paste<br><code style="font-size:12px;word-break:break-all">https://suzanneward-bcba.github.io/business-tracker/assets/adaptability-logo-signature.png</code><br>and pick the <b>Small</b> size. Then click the image and add the link to www.adaptability.co if you like.</p>
       <p class="note">The Gmail phone app uses its own plain-text signature: set it in the app under Settings → your account → Mobile signature.</p>
     </section>
   </div>
@@ -77,7 +78,8 @@ const CO = {
   }
 };
 // Absolute address of the logo, so Gmail can load it in every email.
-const LOGO = new URL("assets/adaptability-logo-signature.png", location.href).href;
+// Full public address, so the logo works wherever this page is opened (also from a downloaded copy).
+const LOGO = "https://suzanneward-bcba.github.io/business-tracker/assets/adaptability-logo-signature.png";
 const BERRY = "#A0407F", GREY = "#5f5a66", LIGHT = "#8a8390";
 const FONT = "'Century Gothic',CenturyGothic,AppleGothic,Avenir,Arial,sans-serif";
 const $ = id => document.getElementById(id);
